@@ -1,5 +1,4 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700;800&display=swap');
-@import "tailwindcss";
 
 :root{--paper:#f5f0e6;--ink:#171717;--yellow:#ffe14d;--lime:#c5f467;--pink:#ff78a8;--white:#fffdf7;--line:3px solid var(--ink);--shadow:6px 6px 0 var(--ink)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:'Space Grotesk',sans-serif}button,input{font:inherit}button{cursor:pointer}::selection{background:var(--yellow);color:var(--ink)}
