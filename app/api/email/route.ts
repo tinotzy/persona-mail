@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isValidEmail } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -60,7 +61,9 @@ export async function POST(request: NextRequest) {
     }
     if (action === "inbox") {
       const email = String(body?.email || "").trim().toLowerCase();
-      if (!/^[^\s@]+@gmail\.com$/i.test(email)) return NextResponse.json({ error: "Alamat email tidak valid." }, { status: 400 });
+      // Accept any well-formed domain the upstream provider returns
+      // (gmail.com, googlemail.com, smartnator.com, ...) — not just gmail.com.
+      if (!isValidEmail(email)) return NextResponse.json({ error: "Alamat email tidak valid." }, { status: 400 });
       const data = await upstream("/api/message-list", { method: "POST", body: JSON.stringify({ email, limit: 50 }) });
       const messages = Array.isArray(data.messages) ? (data.messages as JsonObject[]) : [];
       const messageCount = typeof data.message_count === "number" ? data.message_count : 0;
