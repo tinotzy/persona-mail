@@ -23,12 +23,26 @@ function allowed(ip: string) {
   return true;
 }
 
-async function upstream(path: string, init: RequestInit = {}) {
-  const response = await fetch(BASE_URL + path, { ...init, headers: { ...HEADERS, ...(init.headers || {}) }, cache: "no-store", signal: AbortSignal.timeout(15000) });
+type JsonObject = Record<string, unknown>;
+
+function str(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+async function upstream(path: string, init: RequestInit = {}): Promise<JsonObject> {
+  let response: Response;
+  try {
+    response = await fetch(BASE_URL + path, { ...init, headers: { ...HEADERS, ...(init.headers || {}) }, cache: "no-store", signal: AbortSignal.timeout(15000) });
+  } catch {
+    // Network failure or 15s timeout — surface a clear message instead of a raw fetch error.
+    throw new Error("Email provider tidak dapat dihubungi atau timeout. Coba lagi sebentar.");
+  }
   const raw = await response.text();
-  let data: any;
-  try { data = JSON.parse(raw); } catch { throw new Error("Email provider returned an unexpected response."); }
-  if (!response.ok) throw new Error(data?.message || data?.error || `Provider error: HTTP ${response.status}`);
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { throw new Error("Email provider returned an unexpected response."); }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Error("Email provider returned an unexpected response.");
+  const data = parsed as JsonObject;
+  if (!response.ok) throw new Error(str(data.message) || str(data.error) || `Provider error: HTTP ${response.status}`);
   return data;
 }
 
@@ -40,22 +54,25 @@ export async function POST(request: NextRequest) {
     const action = String(body?.action || "");
     if (action === "generate") {
       const data = await upstream("/api/generate-email", { method: "POST", body: JSON.stringify({ ids: [1, 2, 3, 8] }) });
-      if (data.status !== "success" || !data.email) throw new Error("Provider gagal membuat alamat email.");
-      return NextResponse.json({ email: data.email, type: data.type || null });
+      const email = str(data.email);
+      if (data.status !== "success" || !email) throw new Error("Provider gagal membuat alamat email.");
+      return NextResponse.json({ email, type: str(data.type) || null });
     }
     if (action === "inbox") {
       const email = String(body?.email || "").trim().toLowerCase();
       if (!/^[^\s@]+@gmail\.com$/i.test(email)) return NextResponse.json({ error: "Alamat email tidak valid." }, { status: 400 });
       const data = await upstream("/api/message-list", { method: "POST", body: JSON.stringify({ email, limit: 50 }) });
-      return NextResponse.json({ messages: Array.isArray(data.messages) ? data.messages : [], messageCount: data.message_count ?? 0 });
+      const messages = Array.isArray(data.messages) ? (data.messages as JsonObject[]) : [];
+      const messageCount = typeof data.message_count === "number" ? data.message_count : 0;
+      return NextResponse.json({ messages, messageCount });
     }
     if (action === "read") {
       const id = String(body?.id || "").trim();
       if (!id || id.length > 300) return NextResponse.json({ error: "ID pesan tidak valid." }, { status: 400 });
       const data = await upstream("/api/message/" + encodeURIComponent(id), { method: "GET" });
-      const html = String(data.content || "");
+      const html = str(data.content);
       const text = html.replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/\s+/g, " ").trim();
-      return NextResponse.json({ id: data.id || id, from: data.from || "", subject: data.subject || "(Tanpa subjek)", date: data.date || "", text });
+      return NextResponse.json({ id: str(data.id) || id, from: str(data.from), subject: str(data.subject) || "(Tanpa subjek)", date: str(data.date), text });
     }
     if (action === "delete") {
       const id = String(body?.id || "").trim();
