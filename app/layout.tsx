@@ -5,6 +5,9 @@ export const metadata: Metadata = {
   title: "Persona Mail — Temporary Inbox",
   description: "Create a temporary email address and receive messages in one simple inbox.",
   applicationName: "Persona Mail",
+  authors: [{ name: "TinoXD" }],
+  creator: "TinoXD",
+  publisher: "TinoXD",
   robots: { index: true, follow: true },
 };
 
