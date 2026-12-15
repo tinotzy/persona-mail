@@ -73,7 +73,7 @@ export default function Home() {
     catch (e) { setError(e instanceof Error ? e.message : "Gagal menghapus pesan."); }
   };
 
-  const otp = (subject: unknown, from: unknown) => {
+  const otp = (subject: unknown) => {
     const match = String(subject || "") .match(/(?:^|\D)(\d{4,8})(?:\D|$)/);
     return match?.[1] || null;
   };
@@ -89,7 +89,7 @@ export default function Home() {
       {error && <div className="error" role="alert">{error}</div>}
     </section>
     <section className="inbox"><div className="inbox-head"><h2>Inbox / Messages</h2><span className="count">{messages.length} RECEIVED</span></div>
-      <div className="mail-list">{messages.length ? messages.map((mail, index) => { const id = String(mail.id || mail.message_id || mail._id || index); const code = otp(mail.subject, mail.from); return <div className="mail-item" key={id}><div className="mail-main" onClick={() => read(mail)}><div className="mail-from">{String(mail.from || "Unknown sender")}</div><div className="mail-subject">{String(mail.subject || "(No subject)")}{code && <span className="mono"> · OTP {code}</span>}</div></div><div style={{display:"flex",alignItems:"center",gap:10}}><span className="mail-date">{String(mail.date || "")}</span><button className="btn ghost" style={{padding:"7px 9px",fontSize:11}} onClick={() => remove(mail)} aria-label="Delete message">×</button></div></div>; }) : <div className="empty"><div className="empty-icon">✉</div><strong>{email ? "Your inbox is empty" : "Nothing here yet"}</strong><p>{email ? "Incoming messages will appear here. Inbox checks automatically every 12 seconds." : "Generate an address to start receiving messages."}</p></div>}</div>
+      <div className="mail-list">{messages.length ? messages.map((mail, index) => { const id = String(mail.id || mail.message_id || mail._id || index); const code = otp(mail.subject); return <div className="mail-item" key={id}><div className="mail-main" onClick={() => read(mail)}><div className="mail-from">{String(mail.from || "Unknown sender")}</div><div className="mail-subject">{String(mail.subject || "(No subject)")}{code && <span className="mono"> · OTP {code}</span>}</div></div><div style={{display:"flex",alignItems:"center",gap:10}}><span className="mail-date">{String(mail.date || "")}</span><button className="btn ghost" style={{padding:"7px 9px",fontSize:11}} onClick={() => remove(mail)} aria-label="Delete message">×</button></div></div>; }) : <div className="empty"><div className="empty-icon">✉</div><strong>{email ? "Your inbox is empty" : "Nothing here yet"}</strong><p>{email ? "Incoming messages will appear here. Inbox checks automatically every 12 seconds." : "Generate an address to start receiving messages."}</p></div>}</div>
       {lastChecked && <p className="hint mono">LAST CHECKED: {lastChecked} · AUTO-REFRESH: 12 SEC</p>}
     </section>
     <footer className="footer"><span>PERSONA MAIL © {new Date().getFullYear()}</span><span>BUILT FOR TEMPORARY USE ONLY</span></footer>
